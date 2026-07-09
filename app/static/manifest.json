@@ -1,0 +1,19 @@
+{
+  "name": "Resale Profit Finder",
+  "short_name": "ProfitFinder",
+  "description": "Yahoo!オークション仕入れ候補と販売価格を比較する利益率ランキングアプリ",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#111827",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
