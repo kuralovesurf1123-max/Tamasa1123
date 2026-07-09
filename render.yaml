@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: resale-profit-finder
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        value: sqlite:///./data/app.db
+      - key: DEFAULT_PACKING_COST_JPY
+        value: "300"
+      - key: DEFAULT_DOMESTIC_SHIPPING_JPY
+        value: "1000"
+      - key: DEFAULT_RETURN_RISK_RATE
+        value: "0.03"
+      - key: MIN_PROFIT_RATE
+        value: "0.20"
+      - key: MIN_PROFIT_AMOUNT_JPY
+        value: "3000"

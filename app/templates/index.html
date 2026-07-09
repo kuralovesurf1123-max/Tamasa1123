@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ProfitFinder">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="apple-touch-icon" href="/static/icon.svg">
+  <title>Resale Profit Finder</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><h1>利益率ランキング / Yahoo!オークション仕入れ候補</h1><p>自動入札・自動落札は行いません。最終確認後に商品ページを開く安全設計です。</p></header>
+<main>
+<section class="grid">
+  <form method="post" action="/products" class="card"><h2>販売価格を登録</h2>
+    <input name="name" placeholder="商品名" required><input name="category" placeholder="カテゴリ"><input name="jan" placeholder="JAN"><input name="model_number" placeholder="型番">
+    <select name="source"><option>manual</option><option>amazon</option><option>ebay</option></select><input name="sale_price_jpy" type="number" placeholder="販売価格（円）" required><input name="sale_shipping_jpy" type="number" value="0" placeholder="販売送料"><input name="sales_fee_rate" type="number" step="0.01" value="0.10" placeholder="販売手数料率"><button>登録</button>
+  </form>
+  <form method="post" action="/candidates" class="card"><h2>Yahoo!候補を手入力</h2>
+    <select name="product_id" required>{% for p in products %}<option value="{{p.id}}">{{p.name}}</option>{% endfor %}</select><input name="title" placeholder="出品タイトル" required><input name="current_price_jpy" type="number" placeholder="現在価格" required><input name="buyout_price_jpy" type="number" placeholder="即決価格"><input name="shipping_jpy" type="number" placeholder="送料（不明なら空欄）"><input name="end_time" placeholder="終了時間"><input name="seller_rating" type="number" step="0.1" placeholder="出品者評価%"><input name="url" type="url" placeholder="商品URL" required><button>候補追加</button>
+  </form>
+  <form method="post" action="/keywords" class="card"><h2>監視キーワード</h2><input name="keyword" placeholder="キーワード" required><input name="category" placeholder="カテゴリ"><input name="max_price_jpy" type="number" placeholder="価格上限"><input name="end_within_hours" type="number" placeholder="終了まで（時間）"><button>登録</button></form>
+  <form method="post" action="/products/import" enctype="multipart/form-data" class="card"><h2>CSVインポート</h2><p>name,sale_price_jpy,sales_fee_rate などの列に対応。</p><input type="file" name="file" accept=".csv" required><button>取り込み</button></form>
+</section>
+<section class="card"><h2>ランキング</h2><nav class="sorts">{% for key,label in [('recommended','おすすめ'),('profit_rate','利益率'),('profit_amount','利益額'),('ending','終了間近'),('low_risk','低リスク')] %}<a class="{% if sort==key %}active{% endif %}" href="/?sort={{key}}">{{label}}</a>{% endfor %}</nav><div class="table-wrap"><table><thead><tr><th>商品</th><th>候補</th><th>価格</th><th>利益</th><th>利益率</th><th>リスク</th><th>操作</th></tr></thead><tbody>{% for c in candidates %}<tr class="{% if not c.profit.is_profitable %}warn{% endif %}"><td>{{c.product_name}}<br><small>一致 {{c.match_score}}%</small></td><td><a href="{{c.url}}" target="_blank" rel="noopener">{{c.title}}</a><br><small>終了: {{c.end_time or '-'}} / 評価: {{c.seller_rating or '-'}}</small></td><td>{{'{:,}'.format(c.current_price_jpy)}}円<br><small>送料: {{c.shipping_jpy if c.shipping_jpy is not none else '不明'}}</small></td><td>{{'{:,}'.format(c.profit.estimated_profit_jpy)}}円<br><small>上限入札: {{'{:,}'.format(c.profit.max_bid_jpy)}}円</small></td><td>{{'{:.1%}'.format(c.profit.profit_rate)}}</td><td><strong>{{c.risk_score}}</strong><br>{% for w in c.profit.warnings + c.risk_warnings %}<span class="badge">{{w}}</span>{% endfor %}</td><td><form method="post" action="/bid-candidates/{{c.id}}"><button>入札候補に追加</button></form><form method="post" action="/candidates/{{c.id}}/status"><select name="status"><option>watching</option><option>sourced</option><option>skipped</option></select><button>更新</button></form></td></tr>{% endfor %}</tbody></table></div></section>
+<section class="grid"><div class="card"><h2>入札候補（最終確認）</h2>{% for b in bid_candidates %}<article class="confirm"><h3>{{b.product_name}}</h3><p>{{b.title}}</p><p>現在価格 {{'{:,}'.format(b.current_price_jpy)}}円 / 上限 {{'{:,}'.format(b.max_bid_jpy)}}円</p><a class="button" href="{{b.url}}" target="_blank" rel="noopener">承認して商品ページを開く</a></article>{% endfor %}</div><div class="card"><h2>監視中キーワード</h2>{% for k in keywords %}<p>{{k.keyword}} / 上限 {{k.max_price_jpy or '-'}}円 <a target="_blank" href="https://auctions.yahoo.co.jp/search/search?p={{k.keyword}}">検索</a></p>{% endfor %}</div></section>
+</main>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/static/sw.js"));
+}
+</script>
+</body>
+</html>
